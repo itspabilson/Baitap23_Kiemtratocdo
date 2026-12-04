@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bài Tập 23 - Game Kiểm Tra Tốc Độ</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #e2e8f0 0%, #cbd5e1 100%);
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .game-card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      max-width: 100%;
+    }
+
+    .header-info {
+      width: 600px;
+      max-width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    .header-info h1 {
+      font-size: 1.35rem;
+      color: #1e3a8a;
+    }
+
+    .student-tag {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #475569;
+      background: #f1f5f9;
+      padding: 4px 10px;
+      border-radius: 6px;
+    }
+
+    /* Thanh hiển thị điểm số, thời gian và nút Bắt đầu */
+    .hud-bar {
+      width: 600px;
+      max-width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px 18px;
+      margin-bottom: 16px;
+    }
+
+    .stat-group {
+      display: flex;
+      gap: 20px;
+      align-items: center;
+    }
+
+    .stat-box {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #334155;
+    }
+
+    #score {
+      color: #16a34a;
+      font-size: 1.25rem;
+    }
+
+    #timer {
+      color: #dc2626;
+      font-size: 1.25rem;
+    }
+
+    #start-btn {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    #start-btn:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+
+    #start-btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    #start-btn:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    /* Khung bao giữ đúng kích thước 600px x 400px cho #arena định vị tuyệt đối */
+    .arena-wrapper {
+      position: relative;
+      width: 600px;
+      height: 400px;
+    }
+
+    /* Khu vực chơi #arena: 600px x 400px, nền tùy chỉnh, định vị tuyệt đối */
+    #arena {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 600px;
+      height: 400px;
+      border-radius: 12px;
+      border: 3px solid #334155;
+      background-color: #0f172a;
+      background-image:
+        radial-gradient(circle at center, rgba(37, 99, 235, 0.22) 0%, rgba(15, 23, 42, 0.95) 100%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 30px 30px, 30px 30px;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Mục tiêu hình tròn nhỏ */
+    #target {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #fde047, #ef4444 70%, #991b1b 100%);
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.85);
+      cursor: crosshair;
+      display: none;
+      transition: transform 0.08s ease;
+    }
+
+    #target:active {
+      transform: scale(0.85);
+    }
+
+    /* Màn hình thông báo kết thúc trò chơi */
+    #result-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.86);
+      color: #ffffff;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 10;
+    }
+
+    #result-overlay h2 {
+      font-size: 2rem;
+      color: #facc15;
+      margin-bottom: 10px;
+    }
+
+    #result-overlay p {
+      font-size: 1.2rem;
+      color: #e2e8f0;
+    }
+
+    #final-score {
+      color: #4ade80;
+      font-size: 1.6rem;
+      font-weight: 800;
+    }
+
+    .guide-text {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-card">
+    <div class="header-info">
+      <h1>GAME KIỂM TRA TỐC ĐỘ</h1>
+      <span class="student-tag">Nguyễn Ngọc Anh Thi - MSSV: 231A290066 </span>
+    </div>
+
+    <div class="hud-bar">
+      <div class="stat-group">
+        <div class="stat-box">Điểm số: <span id="score">0</span></div>
+        <div class="stat-box">Thời gian: <span id="timer">30</span>s</div>
+      </div>
+      <button type="button" id="start-btn">Bắt đầu trò chơi</button>
+    </div>
+
+    <div class="arena-wrapper">
+      <div id="arena">
+        <div id="target" title="Click nhanh!"></div>
+
+        <div id="result-overlay">
+          <h2>HẾT THỜI GIAN!</h2>
+          <p>Tổng số điểm đạt được: <span id="final-score">0</span> điểm</p>
+        </div>
+      </div>
+    </div>
+
+    <p class="guide-text">Bấm <strong>"Bắt đầu trò chơi"</strong> và click thật nhanh vào mục tiêu hình tròn trong 30 giây.</p>
+  </div>
+
+  <script>
+    const arena = document.getElementById("arena");
+    const target = document.getElementById("target");
+    const scoreEl = document.getElementById("score");
+    const timerEl = document.getElementById("timer");
+    const startBtn = document.getElementById("start-btn");
+    const resultOverlay = document.getElementById("result-overlay");
+    const finalScoreEl = document.getElementById("final-score");
+
+    const ARENA_WIDTH = 600;
+    const ARENA_HEIGHT = 400;
+    const TARGET_SIZE = 44;
+    const GAME_DURATION = 30;
+
+    let score = 0;
+    let timeLeft = GAME_DURATION;
+    let isPlaying = false;
+    let countdownInterval = null;
+    let moveInterval = null;
+
+    // Sinh tọa độ top và left ngẫu nhiên nằm gọn trong #arena (600x400)
+    function spawnTarget() {
+      if (!isPlaying) return;
+
+      const maxLeft = ARENA_WIDTH - TARGET_SIZE;
+      const maxTop = ARENA_HEIGHT - TARGET_SIZE;
+
+      const randomLeft = Math.floor(Math.random() * (maxLeft + 1));
+      const randomTop = Math.floor(Math.random() * (maxTop + 1));
+
+      target.style.left = randomLeft + "px";
+      target.style.top = randomTop + "px";
+      target.style.display = "block";
+    }
+
+    // Đặt lại bộ đếm 1 giây mỗi khi mục tiêu đổi vị trí
+    function resetTargetTimer() {
+      clearInterval(moveInterval);
+      moveInterval = setInterval(spawnTarget, 1000);
+    }
+
+    // Xử lý khi click trúng mục tiêu
+    target.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (!isPlaying) return;
+
+      score++;
+      scoreEl.textContent = score;
+
+      // Mục tiêu đổi vị trí ngay lập tức và làm mới chu kỳ 1 giây
+      spawnTarget();
+      resetTargetTimer();
+    });
+
+    // Kết thúc trò chơi khi hết 30 giây
+    function endGame() {
+      isPlaying = false;
+      clearInterval(countdownInterval);
+      clearInterval(moveInterval);
+
+      // Khóa toàn bộ thao tác click mục tiêu
+      target.style.display = "none";
+      target.style.pointerEvents = "none";
+
+      // Hiển thị tổng số điểm đạt được
+      finalScoreEl.textContent = score;
+      resultOverlay.style.display = "flex";
+
+      // Mở lại nút Bắt đầu để người chơi có thể chơi ván mới
+      startBtn.disabled = false;
+      startBtn.textContent = "Bắt đầu trò chơi";
+    }
+
+    // Bắt đầu ván chơi mới
+    function startGame() {
+      clearInterval(countdownInterval);
+      clearInterval(moveInterval);
+
+      score = 0;
+      timeLeft = GAME_DURATION;
+      isPlaying = true;
+
+      scoreEl.textContent = score;
+      timerEl.textContent = timeLeft;
+      resultOverlay.style.display = "none";
+      target.style.pointerEvents = "auto";
+
+      startBtn.disabled = true;
+      startBtn.textContent = "Đang chơi...";
+
+      // Xuất hiện mục tiêu đầu tiên và chạy bộ đếm di chuyển mỗi 1 giây
+      spawnTarget();
+      resetTargetTimer();
+
+      // Đếm ngược thời gian 30 giây
+      countdownInterval = setInterval(() => {
+        timeLeft--;
+        timerEl.textContent = timeLeft;
+
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    startBtn.addEventListener("click", startGame);
+  </script>
+</body>
+</html>
